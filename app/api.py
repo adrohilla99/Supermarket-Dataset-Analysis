@@ -1,7 +1,12 @@
 from flask import Flask, jsonify, request
+import sys
+import os
+
+# Add project root to sys.path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.graph_manager import GraphManager
 from src.utils import load_transactions
-import os
 
 app = Flask(__name__)
 gm = GraphManager()

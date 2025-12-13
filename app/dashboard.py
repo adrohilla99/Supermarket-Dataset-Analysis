@@ -1,9 +1,14 @@
 import streamlit as st
 import networkx as nx
 import matplotlib.pyplot as plt
+import sys
+import os
+
+# Add project root to sys.path
+sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
 from src.graph_manager import GraphManager
 from src.utils import load_transactions
-import os
 
 # Page Config
 st.set_page_config(page_title="Supermarket Analysis", layout="wide")
