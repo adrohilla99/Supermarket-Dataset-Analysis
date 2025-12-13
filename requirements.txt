@@ -1,0 +1,6 @@
+flask
+streamlit
+networkx
+pandas
+pytest
+matplotlib
