@@ -54,34 +54,88 @@ if st.sidebar.button("Check"):
         else:
             st.sidebar.error("Rarely or never bought together.")
 
-# Main Area
-col1, col2 = st.columns(2)
+# Main Layout with Tabs
+tab1, tab2, tab3 = st.tabs(["Analysis", "Network Visualization", "About"])
 
-with col1:
+with tab1:
     st.subheader("Top Product Bundles")
-    top_n = st.slider("Number of bundles", 3, 10, 5)
+    top_n = st.slider("Number of bundles", 3, 20, 5)
     bundles = gm.get_top_bundles(n=top_n)
     for bundle, weight in bundles:
         st.write(f"- {bundle[0]} + {bundle[1]} (Freq: {weight})")
 
-with col2:
-    st.subheader("Network Visualization")
-    # Filter for viz
-    min_weight = st.slider("Minimum Co-occurrence Weight", 0, 50, 5)
+with tab2:
+    st.subheader("Interactive Network Graph")
     
-    # Create subgraph for visualization
-    G = gm.graph
-    filtered_edges = [(u, v) for u, v, d in G.edges(data=True) if d['weight'] >= min_weight]
-    subgraph = G.edge_subgraph(filtered_edges)
+    col_filters, col_viz = st.columns([1, 3])
     
-    if subgraph.number_of_edges() > 0:
-        fig, ax = plt.subplots(figsize=(10, 8))
-        pos = nx.spring_layout(subgraph, k=0.5, seed=42)
-        nx.draw(subgraph, pos, ax=ax, with_labels=True, node_color='skyblue', 
-                node_size=1000, font_size=8, edge_color='gray')
-        st.pyplot(fig)
-    else:
-        st.warning("No associations found with this weight threshold.")
+    with col_filters:
+        st.write("### Filters")
+        min_weight = st.slider("Min Co-occurrence Weight", 0, 50, 10, help="Filter out weak connections")
+        node_limit = st.slider("Max Nodes to Show", 10, 100, 50, help="Limit graph size for clarity")
+        layout_type = st.selectbox("Layout Type", ["Spring", "Circular", "Shell"])
 
-st.markdown("---")
-st.info("Built with NetworkX, Streamlit and Python")
+    with col_viz:
+        # Create subgraph for visualization with limits
+        G = gm.graph
+        
+        # 1. Edge Filter
+        filtered_edges = [(u, v) for u, v, d in G.edges(data=True) if d['weight'] >= min_weight]
+        temp_graph = G.edge_subgraph(filtered_edges)
+        
+        # 2. Node Limit (Keep most connected nodes)
+        if temp_graph.number_of_nodes() > node_limit:
+            degrees = dict(temp_graph.degree())
+            top_nodes = sorted(degrees, key=degrees.get, reverse=True)[:node_limit]
+            subgraph = temp_graph.subgraph(top_nodes)
+            st.caption(f"Showing top {node_limit} most connected items.")
+        else:
+            subgraph = temp_graph
+        
+        if subgraph.number_of_edges() > 0:
+            fig, ax = plt.subplots(figsize=(10, 8))
+            
+            # Layout options
+            if layout_type == "Spring":
+                pos = nx.spring_layout(subgraph, k=0.15, seed=42, iterations=50)
+            elif layout_type == "Circular":
+                pos = nx.circular_layout(subgraph)
+            elif layout_type == "Shell":
+                pos = nx.shell_layout(subgraph)
+            
+            # Draw
+            weights = [subgraph[u][v]['weight'] * 0.1 for u, v in subgraph.edges()]
+            
+            nx.draw_networkx_nodes(subgraph, pos, node_size=500, node_color='skyblue', alpha=0.9)
+            nx.draw_networkx_edges(subgraph, pos, width=weights, edge_color='gray', alpha=0.5)
+            nx.draw_networkx_labels(subgraph, pos, font_size=8, font_weight='bold')
+            
+            plt.axis('off')
+            st.pyplot(fig)
+        else:
+            st.warning("No associations found with these settings. Try lowering the minimum weight.")
+
+with tab3:
+    st.header("About This Project")
+    st.markdown("""
+    ### Supermarket Dataset Analysis
+    This project identifies purchasing patterns in a supermarket dataset using Graph Theory.
+    
+    #### Tech Stack
+    - **Language**: Python
+    - **Data Structure**: `NetworkX` Graph
+    - **Analysis**: `Pandas` for data ingestion
+    - **Visualization**: `Streamlit` & `Matplotlib`
+    - **API**: `Flask`
+    
+    #### Algorithms & Data Structures
+    1. **Graph Representation**: 
+       - **Nodes**: Products (Milk, Bread, etc.)
+       - **Edges**: Represent a co-purchase.
+       - **Weights**: Frequency of co-purchase.
+    
+    2. **Algorithms**:
+       - **Frequent Pair Mining**: Filters edges by weight to find strong associations.
+       - **Graph Traversal (1-hop BFS)**: Used for finding immediate neighbors for recommendations.
+       - **Ranking**: Sorting edge lists by weight to determine top bundles.
+    """)
