@@ -14,15 +14,18 @@ class GraphManager:
         Args:
             items (list): List of item names in the transaction.
         """
+        # Deduplicate items to prevent self-loops and double counting within same transaction
+        unique_items = list(set(items))
+        
         # Add nodes
-        for item in items:
+        for item in unique_items:
             if not self.graph.has_node(item):
                 self.graph.add_node(item)
         
         # Add edges for all pairs
-        if len(items) > 1:
+        if len(unique_items) > 1:
             # Create all unique pairs
-            pairs = itertools.combinations(items, 2)
+            pairs = itertools.combinations(unique_items, 2)
             for u, v in pairs:
                 if self.graph.has_edge(u, v):
                     self.graph[u][v]['weight'] += 1
