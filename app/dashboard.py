@@ -13,7 +13,7 @@ from src.utils import load_transactions
 # Page Config
 st.set_page_config(page_title="Supermarket Analysis", layout="wide")
 
-st.title("🛒 Supermarket Network Analysis")
+st.title("Supermarket Network Analysis")
 
 # Initialize Graph Manager
 @st.cache_resource
@@ -39,18 +39,33 @@ if selected_item:
     for item, weight in recs:
         st.sidebar.write(f"- **{item}** (Freq: {weight})")
 
+st.sidebar.markdown("---")
+st.sidebar.header("Check Co-purchase")
+item1 = st.sidebar.selectbox("Item 1:", all_items, key="i1")
+item2 = st.sidebar.selectbox("Item 2:", all_items, key="i2")
+
+if st.sidebar.button("Check"):
+    if item1 == item2:
+        st.sidebar.warning("Select different items.")
+    else:
+        weight = gm.get_edge_weight(item1, item2)
+        if weight > 0:
+            st.sidebar.success(f"Yes! Bought together **{weight}** times.")
+        else:
+            st.sidebar.error("Rarely or never bought together.")
+
 # Main Area
 col1, col2 = st.columns(2)
 
 with col1:
-    st.subheader("🏆 Top Product Bundles")
+    st.subheader("Top Product Bundles")
     top_n = st.slider("Number of bundles", 3, 10, 5)
     bundles = gm.get_top_bundles(n=top_n)
     for bundle, weight in bundles:
         st.write(f"- {bundle[0]} + {bundle[1]} (Freq: {weight})")
 
 with col2:
-    st.subheader("🕸️ Network Visualization")
+    st.subheader("Network Visualization")
     # Filter for viz
     min_weight = st.slider("Minimum Co-occurrence Weight", 0, 50, 5)
     
