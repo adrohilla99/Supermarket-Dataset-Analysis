@@ -31,6 +31,7 @@ def test_add_transaction_multiple_items():
 def test_add_transaction_frequency_update():
     gm = GraphManager()
     gm.add_transaction(['milk', 'bread'])
+    gm.add_transaction(['milk', 'bread'])
     assert gm.get_edge_weight('milk', 'bread') == 2
 
 def test_get_frequent_associations():

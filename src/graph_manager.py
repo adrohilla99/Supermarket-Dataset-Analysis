@@ -45,3 +45,58 @@ class GraphManager:
         if self.graph.has_edge(u, v):
             return self.graph[u][v]['weight']
         return 0
+
+    def get_frequent_associations(self, min_weight):
+        """
+        Get all item pairs with co-occurrence frequency >= min_weight.
+        
+        Args:
+            min_weight (int): Minimum frequency threshold.
+            
+        Returns:
+            list: List of tuples ((item1, item2), weight), sorted by weight descending.
+        """
+        edges = []
+        for u, v, data in self.graph.edges(data=True):
+            if data['weight'] >= min_weight:
+                edges.append(((u, v), data['weight']))
+        
+        # Sort by weight descending
+        edges.sort(key=lambda x: x[1], reverse=True)
+        return edges
+
+    def get_top_bundles(self, n=3):
+        """
+        Get the top n most frequent product bundles (pairs).
+        
+        Args:
+            n (int): Number of bundles to return.
+            
+        Returns:
+            list: List of tuples ((item1, item2), weight).
+        """
+        return self.get_frequent_associations(min_weight=1)[:n]
+
+    def get_recommendations(self, item, top_n=3):
+        """
+        Get top n recommendations for a given item based on co-occurrence.
+        
+        Args:
+            item (str): The item to get recommendations for.
+            top_n (int): Number of recommendations.
+            
+        Returns:
+            list: List of tuples (recommended_item, weight).
+        """
+        if not self.graph.has_node(item):
+            return []
+            
+        neighbors = []
+        for neighbor in self.graph.neighbors(item):
+            weight = self.graph[item][neighbor]['weight']
+            neighbors.append((neighbor, weight))
+            
+        # Sort by weight descending
+        neighbors.sort(key=lambda x: x[1], reverse=True)
+        
+        return neighbors[:top_n]
