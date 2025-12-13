@@ -68,3 +68,36 @@ def test_get_top_bundles():
     assert len(bundles) == 1
     assert set(bundles[0][0]) == {'A', 'B'}
     assert bundles[0][1] == 2
+
+def test_disconnected_graph():
+    gm = GraphManager()
+    gm.add_transaction(['A', 'B'])
+    gm.add_transaction(['C', 'D'])
+    # Recommendations for A should not include C or D
+    recs = gm.get_recommendations('A')
+    assert len(recs) == 1
+    assert recs[0][0] == 'B'
+
+def test_empty_transaction():
+    gm = GraphManager()
+    gm.add_transaction([])
+    assert len(gm.get_nodes()) == 0
+
+def test_single_item_transaction():
+    gm = GraphManager()
+    gm.add_transaction(['A'])
+    assert 'A' in gm.get_nodes()
+    assert len(gm.get_edges()) == 0
+
+def test_recommendation_nonexistent_item():
+    gm = GraphManager()
+    gm.add_transaction(['A', 'B'])
+    recs = gm.get_recommendations('Z')
+    assert recs == []
+
+def test_self_loops_handling():
+    # GraphManager shouldn't create self-loops from ['A', 'A']
+    gm = GraphManager()
+    gm.add_transaction(['A', 'A'])
+    assert 'A' in gm.get_nodes()
+    assert len(gm.get_edges()) == 0
